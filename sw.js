@@ -1,4 +1,4 @@
-const V="yokdil-v4",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
+const V="yokdil-v5",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==VA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Ses dosyaları: bir kez indirilen telefonda kalır (çevrimdışı da çalar). iPhone sesi parça parça (Range) ister → 206 ile cevap.
@@ -16,7 +16,7 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL
  if(/\/audio\/[^/]+\.mp3$/.test(new URL(r.url).pathname)){e.respondWith(audio(r));return}
  const isPage=r.mode==="navigate"||/\/(index\.html)?$/.test(new URL(r.url).pathname);
  if(isPage){e.respondWith(caches.open(V).then(async c=>{
-   const net=fetch(r,{cache:"no-store"}).then(res=>{if(res&&res.ok){c.put("./index.html",res.clone())}return res});
+   const old=await c.match("./index.html");const net=fetch(r,{cache:"no-store"}).then(res=>{if(res&&res.ok){const et=res.headers.get("etag")||res.headers.get("last-modified")||"",oe=old?(old.headers.get("etag")||old.headers.get("last-modified")||""):"";c.put("./index.html",res.clone()).then(()=>{if(old&&et&&et!==oe)self.clients.matchAll({type:"window"}).then(cs=>cs.forEach(x=>x.postMessage({t:"upd"})))})}return res});
    const timeout=new Promise(ok=>setTimeout(ok,5000,null));
    try{const res=await Promise.race([net,timeout]);if(res)return res}catch(_){}
    return (await c.match("./index.html"))||net.catch(()=>new Response("Çevrimdışı",{status:503}))}));return}

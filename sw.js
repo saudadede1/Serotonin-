@@ -1,4 +1,4 @@
-const V="yokdil-v5",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
+const V="yokdil-v6",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==VA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Ses dosyaları: bir kez indirilen telefonda kalır (çevrimdışı da çalar). iPhone sesi parça parça (Range) ister → 206 ile cevap.
@@ -17,9 +17,9 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL
  const isPage=r.mode==="navigate"||/\/(index\.html)?$/.test(new URL(r.url).pathname);
  if(isPage){e.respondWith(caches.open(V).then(async c=>{
    const old=await c.match("./index.html");const net=fetch(r,{cache:"no-store"}).then(res=>{if(res&&res.ok){const et=res.headers.get("etag")||res.headers.get("last-modified")||"",oe=old?(old.headers.get("etag")||old.headers.get("last-modified")||""):"";c.put("./index.html",res.clone()).then(()=>{if(old&&et&&et!==oe)self.clients.matchAll({type:"window"}).then(cs=>cs.forEach(x=>x.postMessage({t:"upd"})))})}return res});
-   const timeout=new Promise(ok=>setTimeout(ok,5000,null));
-   try{const res=await Promise.race([net,timeout]);if(res)return res}catch(_){}
-   return (await c.match("./index.html"))||net.catch(()=>new Response("Çevrimdışı",{status:503}))}));return}
+   // Kayıtlı sürüm varsa ANINDA aç (mobil veride beklemek yok); yenisi arka planda iner, inince "Yenile" düğmesi çıkar.
+   if(old){e.waitUntil(net.catch(()=>{}));return old}
+   return net.catch(()=>new Response("Çevrimdışı",{status:503}))}));return}
  e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});
   const net=fetch(r).then(res=>{if(res&&res.ok)c.put(r,res.clone());return res}).catch(()=>null);
   return hit||net.then(x=>x||new Response("",{status:503}))}))});

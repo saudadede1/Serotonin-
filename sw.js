@@ -1,4 +1,4 @@
-const V="yokdil-v6",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
+const V="yokdil-v7",VA="yokdil-audio-1";const FILES=["./","./index.html","./manifest.webmanifest","./icon-180.png","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==VA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Ses dosyaları: bir kez indirilen telefonda kalır (çevrimdışı da çalar). iPhone sesi parça parça (Range) ister → 206 ile cevap.
@@ -12,7 +12,7 @@ async function audio(r){const u=new URL(r.url);u.search="";const key=u.href;cons
  if(s>=n)return new Response("",{status:416,headers:{"Content-Range":"bytes */"+n}});
  return new Response(buf.slice(s,e+1),{status:206,headers:{"Content-Type":"audio/mpeg","Content-Range":`bytes ${s}-${e}/${n}`,"Content-Length":String(e-s+1),"Accept-Ranges":"bytes"}})}
 // Sayfa: önce internet (en yeni sürüm), internet yoksa ya da 5 sn içinde gelmezse kayıtlı sürüm.
-self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
+self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;if(new URL(r.url).searchParams.has("chk")){e.respondWith(fetch(r,{cache:"no-store"}));return}
  if(/\/audio\/[^/]+\.mp3$/.test(new URL(r.url).pathname)){e.respondWith(audio(r));return}
  const isPage=r.mode==="navigate"||/\/(index\.html)?$/.test(new URL(r.url).pathname);
  if(isPage){e.respondWith(caches.open(V).then(async c=>{

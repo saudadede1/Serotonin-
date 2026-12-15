@@ -24,6 +24,19 @@ button{width:100%;margin-top:12px;font-family:inherit;font-weight:600;font-size:
 (function(){var S="__SALT__",I="__IV__",IT=__IT__,K="yokdil_lock_key";
 function b2u(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 if("serviceWorker" in navigator){var hadC=!!navigator.serviceWorker.controller;navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadC&&!window.__rl){window.__rl=1;location.reload()}})}
+/* GÜNCELLEME: yeni sürüm yayınlanınca ekranın altında "Güncelle" çubuğu çıkar (uygulama arka plandan dönünce de kontrol edilir) */
+var BV="__BV__",UPB=null;
+function upBar(ready){if(document.getElementById("upbar"))return;var d=document.createElement("div");d.id="upbar";d.setAttribute("role","status");
+ d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483000;background:#1D4ED8;color:#fff;border-radius:14px;padding:12px 14px;font:600 15px/1.35 -apple-system,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+ d.innerHTML='<span style="flex:1">Yeni sürüm var (yeni görseller, düzeltmeler).</span><button type="button" style="width:auto;margin:0;padding:9px 14px;border-radius:10px;border:0;background:#fff;color:#1D4ED8;font:700 15px system-ui">Güncelle</button>';
+ d.querySelector("button").onclick=function(){var bt=this;bt.disabled=true;bt.textContent="İndiriliyor…";
+  if(ready){location.reload();return}
+  fetch("index.html?chk="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.clone().text().then(function(){return r})}).then(function(r){
+   if(!window.caches)return location.reload();return caches.keys().then(function(ks){var k=ks.filter(function(x){return /^yokdil-v/.test(x)});return Promise.all(k.map(function(n){return caches.open(n).then(function(c){return c.put(new URL("index.html",location.href).href,r.clone()).then(function(){return c.put(new URL("./",location.href).href,r.clone())})})}))})}).then(function(){location.reload()}).catch(function(){bt.disabled=false;bt.textContent="Tekrar dene"})};
+ (document.body||document.documentElement).appendChild(d)}
+function upChk(){if(!/^https?:/.test(location.protocol))return;fetch("version.json?chk="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.v&&j.v!==BV)upBar(false)}).catch(function(){})}
+setTimeout(upChk,4000);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){upChk();try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})}catch(e){}}});
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.t==="upd")upBar(true)});
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;var b=document.getElementById("inst");if(b)b.hidden=false});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 async function open_(raw){var key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
@@ -45,5 +58,6 @@ document.getElementById("f").onsubmit=async function(e){e.preventDefault();m.tex
   if(document.getElementById("rm").checked){try{localStorage.setItem(K,btoa(String.fromCharCode.apply(null,raw)))}catch(_){}}
   m.textContent="Açılıyor…";document.getElementById("go").disabled=true;await open_(raw)}catch(err){document.getElementById("go").disabled=false;m.textContent="Şifre yanlış. Tekrar dene."}};
 })();</script></body></html>'''
-loader=loader.replace('__SALT__',b(salt)).replace('__IV__',b(iv)).replace('__IT__',str(IT)).replace('__CT__',b(ct))
-open(out,'w',encoding='utf8').write(loader);print('locked',len(loader)//1024,'KB')
+import hashlib,json;BV=hashlib.sha256(ct).hexdigest()[:12]
+loader=loader.replace('__BV__',BV).replace('__SALT__',b(salt)).replace('__IV__',b(iv)).replace('__IT__',str(IT)).replace('__CT__',b(ct))
+open(out,'w',encoding='utf8').write(loader);json.dump({'v':BV},open(os.path.join(os.path.dirname(os.path.abspath(out)),'version.json'),'w'));print('locked',len(loader)//1024,'KB')
